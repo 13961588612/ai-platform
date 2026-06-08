@@ -1,0 +1,70 @@
+:root {
+  color-scheme: light;
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  line-height: 1.5;
+  color: #1a1a1a;
+  background: #f5f7fb;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+.env-badge {
+  position: fixed;
+  top: 8px;
+  right: 8px;
+  z-index: 1000;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: #ff9800;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.mode-layout {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+.mode-layout.compact {
+  max-width: 100%;
+  padding: 8px;
+}
+
+.app-header h1 {
+  margin: 0 0 4px;
+  font-size: 1.5rem;
+}
+
+.app-header p {
+  margin: 0 0 16px;
+  color: #666;
+}
+
+.chat-panel {
+  flex: 1;
+  min-height: 70vh;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+  overflow: hidden;
+}
+
+.mode-layout.embed {
+  padding: 0;
+}

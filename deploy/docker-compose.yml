@@ -1,0 +1,136 @@
+name: ai-platform
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  etcd:
+    profiles: [infra, full]
+    image: bitnami/etcd:3.5
+    environment:
+      ETCD_ENABLE_V2: "true"
+      ALLOW_NONE_AUTHENTICATION: "yes"
+      ETCD_ADVERTISE_CLIENT_URLS: http://etcd:2379
+      ETCD_LISTEN_CLIENT_URLS: http://0.0.0.0:2379
+    volumes:
+      - etcd_data:/bitnami/etcd
+    logging: *default-logging
+
+  apisix:
+    profiles: [infra, full]
+    image: apache/apisix:3.9.1-debian
+    ports:
+      - "9080:9080/tcp"
+      - "9180:9180/tcp"
+      - "9091:9091/tcp"
+    volumes:
+      - ./apisix/config.yaml:/usr/local/apisix/conf/config.yaml:ro
+    depends_on:
+      - etcd
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    logging: *default-logging
+
+  postgres:
+    profiles: [infra, full]
+    image: postgres:16-alpine
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: ai
+      POSTGRES_PASSWORD: ai
+      POSTGRES_DB: ai_platform
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ai -d ai_platform"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    logging: *default-logging
+
+  redis:
+    profiles: [infra, full]
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    logging: *default-logging
+
+  openharness:
+    profiles: [infra, full]
+    build:
+      context: ..
+      dockerfile: deploy/docker/Dockerfile.openharness
+    ports:
+      - "8081:8081"
+    env_file:
+      - ../.env.local
+    environment:
+      APP_ENV: ${APP_ENV:-dev}
+      OPENHARNESS_HOST: 0.0.0.0
+      OPENHARNESS_PORT: 8081
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://localhost:8081/v1/health')",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    logging: *default-logging
+
+  agent-bff:
+    profiles: [full]
+    build:
+      context: ..
+      dockerfile: deploy/docker/Dockerfile.bff
+    ports:
+      - "8000:8000"
+    env_file:
+      - ../.env.local
+    environment:
+      APP_ENV: ${APP_ENV:-dev}
+      BFF_HOST: 0.0.0.0
+      BFF_PORT: 8000
+      OPENHARNESS_URL: http://openharness:8081
+      DATABASE_URL: postgresql://ai:ai@postgres:5432/ai_platform
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      openharness:
+        condition: service_healthy
+    logging: *default-logging
+
+  web:
+    profiles: [full]
+    build:
+      context: ..
+      dockerfile: deploy/docker/Dockerfile.web
+      args:
+        VITE_APP_MODE: ${VITE_APP_MODE:-standalone-web}
+        VITE_GATEWAY_URL: ${VITE_GATEWAY_URL:-http://localhost:9080}
+    ports:
+      - "8080:80"
+    logging: *default-logging
+
+volumes:
+  etcd_data:
+  postgres_data:
+  redis_data:

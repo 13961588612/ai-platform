@@ -1,0 +1,21 @@
+# 生产覆盖：使用 full profile 启动全栈
+# docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.prod.yml --profile full up -d
+
+services:
+  apisix:
+    restart: unless-stopped
+
+  postgres:
+    restart: unless-stopped
+
+  redis:
+    restart: unless-stopped
+
+  openharness:
+    restart: unless-stopped
+
+  agent-bff:
+    restart: unless-stopped
+
+  web:
+    restart: unless-stopped

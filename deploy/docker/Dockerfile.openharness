@@ -1,0 +1,14 @@
+FROM ghcr.io/astral-sh/uv:python3.12-bookworm-slim AS builder
+WORKDIR /app
+COPY services/openharness/pyproject.toml services/openharness/uv.lock ./
+RUN uv sync --frozen --no-dev --no-install-project
+COPY services/openharness/ ./
+RUN uv sync --frozen --no-dev
+
+FROM python:3.12-slim-bookworm
+WORKDIR /app
+COPY --from=builder /app /app
+ENV PATH="/app/.venv/bin:$PATH"
+COPY services/openharness/config /app/config
+EXPOSE 8081
+CMD ["python", "-m", "openharness_service"]
