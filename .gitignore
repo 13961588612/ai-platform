@@ -32,3 +32,4 @@ Thumbs.db
 # Docker / 本地数据
 deploy/data/
 *.log
+.logs/
